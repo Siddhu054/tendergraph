@@ -214,6 +214,8 @@ def test_multi_hop_with_real_models(settings):
     got = {m: {e.clause_id for e in r.retrieve(Q, m, None, 8)[0]} for m in MODES}
     assert gold <= got["graph"]
     assert "supply::annex_b" not in got["vector"]
-    # With expansion disabled the annex is lost, so the graph is what finds it.
-    no_hops, _ = r.retrieve(Q, "graph", None, 8, hops=0)
-    assert "supply::annex_b" not in {e.clause_id for e in no_hops}
+    # Expansion must lift the annex, not merely find it among the seeds of a tiny document.
+    top5 = {e.clause_id for e in r.retrieve(Q, "graph", None, 5)[0]}
+    flat5 = {e.clause_id for e in r.retrieve(Q, "graph", None, 5, hops=0)[0]}
+    assert gold <= top5
+    assert "supply::annex_b" not in flat5
