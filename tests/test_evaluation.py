@@ -164,3 +164,9 @@ def test_calibration():
     assert c.n == 3 and c.accuracy == pytest.approx(2 / 3) and len(c.disagreements) == 1
     with pytest.raises(ValueError):
         calibrate(f, "m", [])
+
+
+def test_degraded_graph_aborts_benchmark(retriever, settings, tmp_path):  # noqa: F811
+    retriever.graph = None
+    with pytest.raises(RuntimeError, match="degraded"):
+        run_eval([q(1)], settings, retriever, None, out_root=tmp_path / "runs")

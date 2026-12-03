@@ -60,7 +60,7 @@ class Retriever:
             try:
                 return self._graph(self.graph, question, k, doc_ids, hops)
             except Exception as exc:  # noqa: BLE001 - any graph outage must not break answering
-                log.warning("graph retrieval failed: %s", type(exc).__name__)
+                log.warning("graph retrieval failed: %s: %s", type(exc).__name__, str(exc)[:200])
                 return self._degrade(question, k, doc_ids)
         raise ValueError(f"Unknown mode {mode!r}")
 

@@ -59,6 +59,9 @@ def retrieval_row(q: Question, mode: str, retriever: Retriever) -> Row:
     t = time.perf_counter()
     evidence, warns = retriever.retrieve(q.question, mode, q.doc_ids, K)  # type: ignore[arg-type]
     ms = (time.perf_counter() - t) * 1000
+    if any("Graph store unavailable" in w for w in warns):
+        # Scoring the fallback as "graph" would silently corrupt the comparison.
+        raise RuntimeError(f"{q.id}: graph retrieval degraded; benchmark aborted")
     ranked = [e.clause_ids for e in evidence]
     row = Row(
         question_id=q.id,
