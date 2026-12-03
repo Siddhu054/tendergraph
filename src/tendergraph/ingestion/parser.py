@@ -371,7 +371,7 @@ def drop_running_headers(blocks: list[Block], n_pages: int) -> list[Block]:
     # Bare clause numbers all normalise to "#.#", so running text must contain words.
     running = {k for k, p in seen.items() if len(p) >= limit and re.search(r"[a-z]{3}", k)}
     running_edge = _edge_headers(blocks, key)
-    first: set[str] = set()
+    last_page: dict[str, int] = {}
     page_no = re.compile(r"^(page\s*)?\d+(\s*(of|/)\s*\d+)?$", re.IGNORECASE)
     out = []
     for b in blocks:
@@ -379,10 +379,12 @@ def drop_running_headers(blocks: list[Block], n_pages: int) -> list[Block]:
         if k in running or page_no.match(b.text.strip()):
             continue
         if k in running_edge:
-            # Section headers repeat the section title: its first use is the real heading.
-            if k in first or not parse_heading(b.text):
+            # Section headers repeat the section title. Keep the first of each stretch of pages:
+            # an isolated earlier use (table of contents) must not replace the real heading.
+            previous = last_page.get(k)
+            last_page[k] = b.page
+            if not parse_heading(b.text) or (previous is not None and b.page - previous <= 2):
                 continue
-            first.add(k)
         out.append(b)
     return out
 
@@ -428,6 +430,26 @@ def demote_heading_lists(blocks: list[Block]) -> None:
         else:
             close()
     close()
+    _demote_repeated(blocks)
+
+
+def _demote_repeated(blocks: list[Block]) -> None:
+    """When a section title occurs again later, the earlier use only announced it."""
+
+    def words(title: str) -> str:
+        return re.sub(r"[^a-z]", "", title.lower())[:10]
+
+    later: dict[tuple[str, str], set[str]] = {}
+    for b in reversed(blocks):
+        h = parse_heading(b.text) if b.type not in ("table", "list_item") else None
+        if not h or h.kind not in ("section", "part", "article", "chapter"):
+            continue
+        seen = later.setdefault((h.kind, h.number), set())
+        title = words(h.title)
+        if seen and (not title or title in seen or any(not t for t in seen)):
+            b.type = "list_item"
+        else:
+            seen.add(title)
 
 
 def is_unit_heading(block: Block) -> bool:

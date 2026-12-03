@@ -194,3 +194,18 @@ def test_section_page_headers_and_lists():
 def test_wrapped_sentence_is_body_not_title():
     h = parse_heading("31.1 Provided that the Bid is substantially responsive, the Purchaser")
     assert h and h.title == "" and h.body.startswith("Provided")
+
+
+def test_announced_section_does_not_own_later_clauses():
+    from tendergraph.ingestion.parser import assign_heading_paths, demote_heading_lists
+
+    blocks = [
+        Block(type="heading", text="Section I - Instructions", page=1),
+        Block(type="heading", text="Section X - Contract Forms", page=2),
+        Block(type="paragraph", text="2.1 The Bidder shall examine the document in full.", page=2),
+        Block(type="heading", text="Section X - Contract Forms", page=9),
+    ]
+    demote_heading_lists(blocks)
+    assign_heading_paths(blocks)
+    assert blocks[2].heading_path[0] == "Section I - Instructions"
+    assert blocks[3].heading_path == ["Section X - Contract Forms"]
