@@ -1,0 +1,23 @@
+stages: [test]
+
+python:
+  stage: test
+  image: python:3.12
+  cache: { paths: [.pip-cache, .hf-cache] }
+  variables:
+    PIP_CACHE_DIR: $CI_PROJECT_DIR/.pip-cache
+    HF_HOME: $CI_PROJECT_DIR/.hf-cache
+  script:
+    - pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+    - pip install -e ".[models,dev]"
+    - make lint PY=python
+    - make test PY=python
+    - make eval-smoke PY=python
+
+frontend:
+  stage: test
+  image: node:22
+  script:
+    - cd frontend
+    - npm ci
+    - npm run build
