@@ -56,7 +56,7 @@ class QdrantStore:
         elif self.local:
             path = settings.state_dir / "qdrant"
             path.mkdir(parents=True, exist_ok=True)
-            self.client = QdrantClient(path=str(path))
+            self.client = QdrantClient(path=str(path), force_disable_check_same_thread=True)
         else:
             self.client = QdrantClient(
                 url=settings.qdrant_url, timeout=int(settings.store_timeout_s)
