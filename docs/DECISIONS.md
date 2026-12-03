@@ -19,6 +19,8 @@ The technology choices in section 3 of the spec are unchanged. This file records
 | Fixed-size chunks | Record every clause they cover | Gold evidence is by clause; this keeps the chunking ablation fair. |
 | Clause numbers | Repeated numbers get a suffix (`cl_1_1__2`); numbers inside an annex are scoped to it | Bidding documents restart numbering in every section. |
 | Corpus source | World Bank Documents & Reports API | UK Contracts Finder lists documents but answers automated downloads with 403, which was respected. |
+| Corpus parsing | The 34-document index was parsed with PyMuPDF (`USE_DOCLING=false`) and OCR fallback | Docling needs hours for 6,236 pages on this CPU. It is tested on the fixtures and remains the default. |
+| Section headings | Running headers, section lists and announced sections are filtered | On real documents they split clauses and captured the text that followed. |
 | LiteLLM | 1.82.7 and 1.82.8 are excluded | Compromised releases. |
 
 ## Not verified

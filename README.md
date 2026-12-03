@@ -2,7 +2,9 @@
 
 Question answering over long tender documents that follows cross-references between clauses, with a benchmark that compares graph retrieval against vector, hybrid and reranked search.
 
-<!-- Add a demo GIF or video link here. -->
+![Compare view](docs/images/compare.png)
+
+Screen recording: [docs/images/demo.webm](docs/images/demo.webm). It shows retrieval only, because no LLM was configured.
 
 ## Problem
 
@@ -36,6 +38,8 @@ No benchmark has been run yet. This table is filled only by `make report`, from 
 | hybrid + rerank | | | | | | |
 | **graph** | | | | | | |
 <!-- results:end -->
+
+A rehearsal on unreviewed draft questions is described in [docs/EVALUATION.md](docs/EVALUATION.md); it is not a result.
 
 Where graph helps and where it does not, and the failure analysis, will be written from that run.
 
@@ -73,6 +77,10 @@ The question set must be drafted and reviewed first: [docs/EVALUATION.md](docs/E
 - Cross-reference resolution depends on clause numbering. Documents that restart numbering in every section resolve some references to the wrong clause.
 - The embedded stores allow one process at a time, so stop the API before using the CLI.
 - DOCX files have no real page numbers; provenance uses explicit page breaks.
+
+## Corpus
+
+34 public documents, 6,236 pages. The graph, built without an LLM, has 15,307 nodes and 60,600 edges. 11,504 of 11,939 detected cross-references (96.4%) resolve to a target in the document; the targets were checked by sampling, not measured.
 
 ## Data
 

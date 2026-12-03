@@ -2,7 +2,28 @@
 
 ## Status
 
-No benchmark has been run yet. It needs human-reviewed questions, which do not exist yet, and an LLM for the generation metrics. `make eval-smoke` is a regression gate on synthetic fixtures; its numbers are not results.
+**There are no benchmark results yet.** 52 of the 80+ questions exist. An AI assistant (Claude) drafted them from paths sampled out of the graph, and no person has reviewed them. There are no unanswerable or table questions yet, and no LLM was configured, so nothing about answers has been measured.
+
+A retrieval-only rehearsal was run on these drafts. **Do not quote it.** The questions favour graph mode by construction (see "Known biases").
+
+| Mode | Recall@5 | Multi-hop completeness@8 |
+|---|---|---|
+| vector | 75.6% | 60.0% |
+| hybrid | 77.2% | 57.5% |
+| hybrid + rerank | 84.6% | 70.0% |
+| graph, 0 hops | 79.8% | 70.0% |
+| graph, 2 hops | 85.9% | 87.5% |
+
+What it suggests checking on reviewed questions:
+
+- The gain comes from expansion: with 0 hops graph mode equals hybrid + rerank on completeness.
+- `single_hop` was 100% in every mode, so graph adds nothing there.
+- On `multi_hop_3`, graph found more complete evidence in the top 8 but had lower Recall@5 than hybrid + rerank (66.7% against 71.4%, n=7).
+- Graph minus hybrid + rerank: +13.5 points of completeness over all 52 questions, 95% CI +1.9 to +26.9. The sample is small.
+
+The latencies in that run (60 to 75 s for reranked modes) were taken with heavy unrelated load and little free memory, so they say nothing about the system. Not run: hops 1 and 3, references only, no path weight, no reranker, chunking and embedding ablations, calibration, error analysis.
+
+Reports: `eval/reports/`. `make eval-smoke` is a regression gate on synthetic fixtures; its numbers are not results either.
 
 ## Steps
 
