@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -64,6 +65,7 @@ def _parse_pdf(path: Path, doc_id: str, settings: Settings) -> ParsedDocument:
                 )
             )
     blocks = drop_running_headers(blocks, n_pages)
+    demote_heading_lists(blocks)
     assign_heading_paths(blocks)
     return ParsedDocument(
         doc_id=doc_id,
@@ -366,9 +368,72 @@ def drop_running_headers(blocks: list[Block], n_pages: int) -> list[Block]:
         if len(b.text) <= 100:
             seen.setdefault(key(b), set()).add(b.page)
     limit = max(3, 0.5 * n_pages)
-    running = {k for k, p in seen.items() if len(p) >= limit}
+    # Bare clause numbers all normalise to "#.#", so running text must contain words.
+    running = {k for k, p in seen.items() if len(p) >= limit and re.search(r"[a-z]{3}", k)}
+    running_edge = _edge_headers(blocks, key)
+    first: set[str] = set()
     page_no = re.compile(r"^(page\s*)?\d+(\s*(of|/)\s*\d+)?$", re.IGNORECASE)
-    return [b for b in blocks if key(b) not in running and not page_no.match(b.text.strip())]
+    out = []
+    for b in blocks:
+        k = key(b)
+        if k in running or page_no.match(b.text.strip()):
+            continue
+        if k in running_edge:
+            # Section headers repeat the section title: its first use is the real heading.
+            if k in first or not parse_heading(b.text):
+                continue
+            first.add(k)
+        out.append(b)
+    return out
+
+
+def _edge_headers(blocks: list[Block], key: Callable[[Block], str]) -> set[str]:
+    """Short texts found at the top or bottom of at least four pages."""
+    pages: dict[int, list[Block]] = {}
+    for b in blocks:
+        pages.setdefault(b.page, []).append(b)
+    count: dict[str, int] = {}
+    for items in pages.values():
+        edge = {key(b) for b in [*items[:3], *items[-2:]] if len(b.text) <= 100}
+        for k in edge:
+            if re.search(r"[a-z]{3}", k):
+                count[k] = count.get(k, 0) + 1
+    return {k for k, n in count.items() if n >= 4}
+
+
+def demote_heading_lists(blocks: list[Block]) -> None:
+    """Turn runs of section headings with nothing between them into list items.
+
+    Tables of contents and "the bidding document consists of ..." clauses list section titles;
+    read as headings they would capture the text that follows.
+    """
+    run: list[Block] = []
+
+    def close() -> None:
+        if len(run) >= 3:
+            for b in run:
+                b.type = "list_item"
+        run.clear()
+
+    for b in blocks:
+        # Bullets and page furniture between entries do not end a list.
+        if b.type != "table" and not re.search(r"[A-Za-z]{3}", b.text):
+            continue
+        h = parse_heading(b.text) if b.type != "table" else None
+        if h and h.kind != "clause":
+            # A real heading usually starts a new page after the list.
+            if run and run[-1].page != b.page:
+                close()
+            run.append(b)
+        else:
+            close()
+    close()
+
+
+def is_unit_heading(block: Block) -> bool:
+    """Named headings (Section, Annex, ...) count unless demoted to list items."""
+    h = parse_heading(block.text) if block.type != "table" else None
+    return bool(h) and not (block.type == "list_item" and h is not None and h.kind != "clause")
 
 
 def assign_heading_paths(blocks: list[Block]) -> None:
@@ -377,7 +442,7 @@ def assign_heading_paths(blocks: list[Block]) -> None:
     for b in blocks:
         if b.type != "table":
             h = parse_heading(b.text)
-            if h and (b.type == "heading" or h.title or h.body):
+            if h and is_unit_heading(b) and (b.type == "heading" or h.title or h.body):
                 label = b.text if not h.body else f"{h.number} {h.title}".strip()
                 # Top-level integer clauses nest under sections but not under annexes' siblings.
                 while stack and stack[-1][0] >= h.level:

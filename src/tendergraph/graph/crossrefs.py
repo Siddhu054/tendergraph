@@ -12,7 +12,7 @@ _NUM = r"(?:\d{1,3}(?:\.\d{1,3})*|[IVXL]+|[A-Z])(?:\s?\([a-z0-9]{1,4}\))*(?![\w%
 _REF = re.compile(
     r"\b(?P<kind>sub-?clauses?|clauses?|sections?|articles?|paragraphs?|annex(?:es|ures?)?|"
     r"appendi(?:x|ces)|schedules?|attachments?|ITB|ITT|GCC|SCC|PCC|GC|SC)\b"
-    r"(?:\s+(?:no\.?|number|clauses?))?[\s\-–.:]{1,3}"
+    r"(?:\s+(?:no\.?|number|clauses?))?[\s\-–:]{1,3}"
     rf"(?P<nums>{_NUM}(?:\s*(?:,|and|or|&|,\s*and|to)\s*{_NUM})*)",
     re.IGNORECASE,
 )
@@ -105,6 +105,12 @@ class ReferenceResolver:
 
     def __init__(self, nodes: list[Node]) -> None:
         self._by_key: dict[tuple[str, str], list[Node]] = {}
+        # Units inside each section/annex: the real section owns many, a listing owns none.
+        self._size: dict[str, int] = {}
+        for n in nodes:
+            scope = str(n.props.get("scope", ""))
+            self._size[scope] = self._size.get(scope, 0) + 1
+            self._size[n.id] = self._size.get(n.id, 0) + len(n.props.get("chunk_ids") or [])
         for n in nodes:
             kind = n.props.get("unit_kind", "")
             number = n.props.get("number", "")
@@ -139,8 +145,7 @@ class ReferenceResolver:
             out.append((number, 0.8))
         return out
 
-    @staticmethod
-    def _pick(hits: list[Node], ref: RefMention, source: Node) -> tuple[Node, bool]:
+    def _pick(self, hits: list[Node], ref: RefMention, source: Node) -> tuple[Node, bool]:
         if len(hits) == 1:
             return hits[0], True
         if ref.scope:
@@ -153,6 +158,10 @@ class ReferenceResolver:
                     rf"\b{kind}(?:ure)?[\s\-]+{re.escape(value.lower())}\b", path
                 ):
                     return h, True
+        if ref.kind not in _CLAUSE_LIKE:
+            ranked = sorted(hits, key=lambda h: -self._size.get(h.id, 0))
+            a, b = (self._size.get(h.id, 0) for h in ranked[:2])
+            return ranked[0], a >= 2 * b and a > 0
         same = [h for h in hits if h.props.get("scope") == source.props.get("scope")]
         if len(same) == 1:
             return same[0], True

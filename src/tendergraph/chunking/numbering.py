@@ -64,10 +64,25 @@ def _clean(rest: str) -> str:
     return rest.strip().lstrip(".:-–— ").strip()
 
 
+_SENTENCE = re.compile(
+    r"\b(shall|must|may|will|should|is|are|has|have|means)\b|^(The|If|In|Any|All|Each|No|Unless|Where|When)\b"
+)
+
+
+def looks_like_title(text: str) -> bool:
+    """A short noun phrase, as opposed to the first (possibly wrapped) line of a sentence."""
+    return (
+        len(text) <= 90
+        and len(text.split()) <= 10
+        and not text.endswith((".", ";", ","))
+        and not _SENTENCE.search(text)
+    )
+
+
 def _split_title(rest: str) -> tuple[str, str]:
     """Split `Title. Body text...` into a short title and remaining body."""
     rest = _clean(rest)
-    if len(rest) <= 90 and not rest.endswith((".", ";")):
+    if looks_like_title(rest):
         return rest, ""
     m = re.match(r"^([A-Z][^.:;]{2,70})[.:]\s+(\S.*)$", rest, re.DOTALL)
     if m and len(m.group(1).split()) <= 9:
@@ -85,6 +100,8 @@ def parse_heading(text: str) -> NumberedHeading | None:
         kind = m.group("kind").lower()
         rest = m.group("rest")
         # "Section 5 of the Act applies" is prose, not a heading.
+        if re.search(r"of (the|this)\s+(regulations?|act|law|rules|code)", rest, re.I):
+            return None
         looks_like_title = not rest.strip() or bool(
             re.match(r"^\s*[:.\-–—(]", rest) or re.match(r"^\s+[A-Z]", rest)
         )

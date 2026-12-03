@@ -30,7 +30,9 @@ QUERIES = [
     "information systems request for proposals",
     "prequalification document initial selection",
 ]
-WANTED = re.compile(r"bidding doc|request for (bids|proposals)|prequalification doc|initial selection", re.I)
+WANTED = re.compile(
+    r"bidding doc|request for (bids|proposals)|prequalification doc|initial selection", re.I
+)
 UNWANTED = re.compile(r"plan\b|guidance|evaluation form|inspection|agreement -|conformed", re.I)
 FIELDS = ["doc_id", "filename", "title", "issuer", "source_url", "license_note", "retrieved_on"]
 NOTE = "World Bank public document (Access to Information Policy); see worldbank.org terms"
@@ -67,10 +69,18 @@ def main() -> None:
     for q in QUERIES:
         if len(rows) >= target:
             break
-        params = {"format": "json", "qterm": q, "rows": 80, "lang_exact": "English", "fl": "display_title,pdfurl"}
+        params = {
+            "format": "json",
+            "qterm": q,
+            "rows": 80,
+            "lang_exact": "English",
+            "fl": "display_title,pdfurl",
+        }
         docs = client.get(API, params=params).json().get("documents", {})
         for key, d in docs.items():
-            title = re.sub(r"\s+", " ", d.get("display_title", "") if key != "facets" else "").strip()
+            title = re.sub(
+                r"\s+", " ", d.get("display_title", "") if key != "facets" else ""
+            ).strip()
             url = str(d.get("pdfurl", "")).replace("http://", "https://")
             if len(rows) >= target or not url or norm(title) in titles:
                 continue
@@ -84,9 +94,19 @@ def main() -> None:
                 continue
             if r.status_code != 200 or len(r.content) > 25_000_000 or not qualifies(r.content):
                 continue
-            path = RAW / f"wb{len(rows) + 1:02d}_{norm(title).replace(' ', '_')[:30].strip('_')}.pdf"
+            path = (
+                RAW / f"wb{len(rows) + 1:02d}_{norm(title).replace(' ', '_')[:30].strip('_')}.pdf"
+            )
             path.write_bytes(r.content)
-            values = [make_doc_id(path), path.name, title, "World Bank", url, NOTE, date.today().isoformat()]
+            values = [
+                make_doc_id(path),
+                path.name,
+                title,
+                "World Bank",
+                url,
+                NOTE,
+                date.today().isoformat(),
+            ]
             rows.append(dict(zip(FIELDS, values, strict=True)))
             with CSV.open("w", encoding="utf-8", newline="") as fh:
                 w = csv.DictWriter(fh, FIELDS, lineterminator="\n")

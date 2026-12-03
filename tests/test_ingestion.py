@@ -164,3 +164,33 @@ def test_ocr_route(settings):
     doc = parse_document(FIXTURES / "scanned_notice.pdf", "scan", s)
     assert doc.quality_report[0].route == "ocr"
     assert "15 March 2027" in doc.pages[0].text
+
+
+def test_section_page_headers_and_lists():
+    from tendergraph.chunking.structure import segment_units
+    from tendergraph.ingestion.parser import (
+        assign_heading_paths,
+        demote_heading_lists,
+        drop_running_headers,
+    )
+    from tendergraph.models import ParsedDocument
+
+    blocks = [
+        Block(type="heading", text=f"Section {r} - Title {r}", page=1) for r in ("I", "II", "III")
+    ]
+    for page in range(2, 8):
+        blocks.append(Block(type="heading", text="Section I - Instructions", page=page))
+        blocks.append(Block(type="heading", text=f"{page}.1 Scope", page=page))
+        blocks.append(Block(type="paragraph", text="Body " + "x" * 120, page=page))
+        blocks.append(Block(type="paragraph", text="Continued " + "y" * 120, page=page))
+    blocks = drop_running_headers(blocks, 40)
+    demote_heading_lists(blocks)
+    assign_heading_paths(blocks)
+    units = segment_units(ParsedDocument(doc_id="d", filename="f", pages=[], blocks=blocks))
+    assert [u.clause_id for u in units if u.kind == "section"] == ["d::section_1"]
+    assert units[-1].path[0] == "Section I - Instructions"
+
+
+def test_wrapped_sentence_is_body_not_title():
+    h = parse_heading("31.1 Provided that the Bid is substantially responsive, the Purchaser")
+    assert h and h.title == "" and h.body.startswith("Provided")

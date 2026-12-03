@@ -49,6 +49,7 @@ def segment_units(doc: ParsedDocument) -> list[Unit]:
     """Group blocks under their nearest numbered heading and assign unique clause ids."""
     used: dict[str, int] = {}
     annex_prefix = ""
+    section_id = ""
     front = Unit(f"{doc.doc_id}::front", "", doc.title, "front", [])
     units, cur = [front], front
     for block in doc.blocks:
@@ -57,9 +58,13 @@ def segment_units(doc: ParsedDocument) -> list[Unit]:
         head = parse_heading(block.text) if block.type != "table" else None
         if head and not _starts_unit(head, block):
             head = None
+        if head and head.kind != "clause" and _local_id(head) == section_id:
+            # The same section title again, with slightly different wording, is a page header.
+            continue
         if head:
             local = _local_id(head)
             if head.kind != "clause":
+                section_id = local
                 annex_prefix = f"{local}_" if head.is_annex else ""
             else:
                 local = annex_prefix + local
@@ -89,6 +94,8 @@ def segment_units(doc: ParsedDocument) -> list[Unit]:
 
 
 def _starts_unit(head: NumberedHeading, block: Block) -> bool:
+    if head.kind != "clause" and block.type == "list_item":
+        return False
     # Plain integers start a clause only when titled; "1. Copy of PAN card;" is a list entry.
     if head.kind == "clause" and "." not in head.number:
         return block.type == "heading" or (bool(head.title) and block.type != "list_item")
