@@ -70,7 +70,7 @@ export default function EvalPage() {
                     <XAxis dataKey="type" tick={{ fill: "var(--ink2)", fontSize: 12 }} stroke="var(--axis)" tickLine={false} />
                     <YAxis domain={[0, 1]} tickFormatter={(v: number) => `${100 * v}%`} tick={{ fill: "var(--ink2)", fontSize: 12 }} axisLine={false} tickLine={false} />
                     <Tooltip cursor={{ fill: "var(--grid)", opacity: 0.5 }} formatter={(v) => pct(v as number)} contentStyle={{ background: "var(--surface)", borderColor: "var(--axis)", color: "var(--ink)" }} itemStyle={{ color: "var(--ink)" }} />
-                    <Legend formatter={(v: string) => <span style={{ color: "var(--ink)" }}>{v}</span>} />
+                    <Legend itemSorter={(i) => MODES.indexOf(i.dataKey as never)} formatter={(v: string) => <span style={{ color: "var(--ink)" }}>{v}</span>} />
                     {modes.map((m) => <Bar key={m} dataKey={m} name={MODE_LABEL[m]} fill={COLOR[m]} radius={[4, 4, 0, 0]} isAnimationActive={false} />)}
                   </BarChart>
                 </ResponsiveContainer>

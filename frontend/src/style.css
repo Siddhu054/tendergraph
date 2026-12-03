@@ -27,6 +27,7 @@ select, .ask input { padding: 7px 10px; border: 1px solid var(--axis); border-ra
 .ask { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .ask input { flex: 1 1 280px; }
 article, figure { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 16px; margin: 16px 0; min-width: 0; }
+figure { overflow-x: auto; }
 figcaption { font-weight: 600; margin-bottom: 8px; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
 .columns article { margin: 0; }
