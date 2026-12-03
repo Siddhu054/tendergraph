@@ -1,0 +1,35 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    ports: ["127.0.0.1:6333:6333"]
+    volumes: ["qdrant_data:/qdrant/storage"]
+  arcadedb:
+    image: arcadedata/arcadedb:26.11.1
+    environment:
+      JAVA_OPTS: "-Darcadedb.server.rootPassword=${GRAPH_PASSWORD:-change-me-please} -Xmx1g"
+    ports: ["127.0.0.1:2480:2480"]
+    volumes: ["arcade_data:/home/arcadedb/databases"]
+  api:
+    build: .
+    env_file: .env
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      GRAPH_URL: http://arcadedb:2480
+      GRAPH_PASSWORD: ${GRAPH_PASSWORD:-change-me-please}
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["./data:/app/data", "./eval:/app/eval", "hf_cache:/root/.cache"]
+    depends_on: [qdrant, arcadedb]
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:5173:80"]
+    depends_on: [api]
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: ["ollama_data:/root/.ollama"]
+volumes:
+  qdrant_data:
+  arcade_data:
+  hf_cache:
+  ollama_data:
