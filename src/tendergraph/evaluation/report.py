@@ -36,6 +36,18 @@ def num(v: float | None, fmt: str = "{:.3f}") -> str:
     return "n/a" if v is None else fmt.format(v)
 
 
+def review_status(summary: dict[str, Any]) -> str:
+    n = summary["questions"]
+    ai = summary.get("ai_checked_questions", 0)
+    raw = summary["unreviewed_questions"]
+    parts = [f"{n - ai - raw} human-reviewed"]
+    if ai:
+        parts.append(f"{ai} checked by an AI assistant, not by a person")
+    if raw:
+        parts.append(f"{raw} unchecked")
+    return ", ".join(parts)
+
+
 def results_table(summary: dict[str, Any]) -> str:
     lines = [
         "| Mode | Recall@5 | Evidence completeness (multi-hop) | Answer correctness | "
@@ -70,7 +82,7 @@ def render(summary: dict[str, Any], rows: list[dict[str, Any]]) -> str:
     c = summary["config"]
     parts = [
         f"# Evaluation run {summary['run_id']}",
-        f"{summary['questions']} questions ({summary['unreviewed_questions']} not human-reviewed). "
+        f"{summary['questions']} questions: {review_status(summary)}. "
         f"Embedder `{c['embedding_model']}`, reranker `{c['reranker_model']}`, "
         f"chunking `{c['chunk_strategy']}`, hops {c['graph_expand_hops']}, seed {c['seed']}.",
     ]
@@ -117,7 +129,7 @@ def write_reports(runs_dir: Path, reports_dir: Path) -> list[Path]:
 
 
 def update_readme(readme: Path, summary: dict[str, Any]) -> bool:
-    """Replace the README results block. Smoke and unreviewed runs are refused."""
+    """Replace the README results block. Smoke runs and runs with unchecked questions are refused."""
     if summary["label"] != "main" or summary["unreviewed_questions"]:
         return False
     text = readme.read_text(encoding="utf-8")
@@ -125,8 +137,15 @@ def update_readme(readme: Path, summary: dict[str, Any]) -> bool:
         return False
     head, rest = text.split(START, 1)
     tail = rest.split(END, 1)[1]
+    warning = (
+        "> **Not a human-reviewed benchmark.** An AI assistant drafted and checked these "
+        "questions; read the numbers as indicative.\n\n"
+        if summary.get("ai_checked_questions")
+        else ""
+    )
     body = (
-        f"\nRun `{summary['run_id']}`, {summary['questions']} human-reviewed questions.\n\n"
+        f"\nRun `{summary['run_id']}`, {summary['questions']} questions "
+        f"({review_status(summary)}).\n\n{warning}"
         f"{results_table(summary)}\n\nEvidence completeness@8 by question type:\n\n"
         f"{type_table(summary)}\n"
     )

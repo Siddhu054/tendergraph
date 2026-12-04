@@ -151,13 +151,17 @@ def _write_reports(app: App) -> list[Path]:
 def cmd_eval(app: App, a: argparse.Namespace) -> int:
     """Run the benchmark."""
     path = Path(a.questions) if a.questions else app.settings.eval_dir / "questions.jsonl"
-    qs = load_questions(path, reviewed_only=not a.include_unreviewed)
+    qs = load_questions(
+        path, reviewed_only=not a.include_unreviewed, allow_ai_checked=a.allow_ai_checked
+    )
     if not qs:
         print(f"No usable questions in {path}. See docs/EVALUATION.md.", file=sys.stderr)
         return 1
     note = ""
-    if any(not q.reviewed for q in qs):
-        note = "Contains questions no human has reviewed. Do not report these as results."
+    if any(not q.reviewed and not q.ai_checked for q in qs):
+        note = "Contains unchecked questions. Do not report these as results."
+    elif any(not q.reviewed for q in qs):
+        note = "Questions were checked by an AI assistant, not by a person."
     if app.graph_or_none() is None or app.reranker() is None:
         print("Graph store or reranker unavailable; not benchmarking.", file=sys.stderr)
         return 1
@@ -275,7 +279,7 @@ def cmd_report(app: App, a: argparse.Namespace) -> int:
     runs = [s for s in list_runs(app.settings.eval_dir / "runs") if s["label"] == "main"]
     if runs:
         ok = update_readme(Path("README.md"), runs[0])
-        print("README updated" if ok else "README not updated (unreviewed questions in run)")
+        print("README updated" if ok else "README not updated (unchecked questions in run)")
     return 0
 
 
@@ -305,6 +309,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--questions")
     sp.add_argument("--label", default="main")
     sp.add_argument("--include-unreviewed", action="store_true")
+    sp.add_argument("--allow-ai-checked", action="store_true")
     sp.add_argument("--retrieval-only", action="store_true")
     sp = add("ablate", cmd_ablate)
     sp.add_argument("--generation", action="store_true")

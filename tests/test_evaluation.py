@@ -170,3 +170,19 @@ def test_degraded_graph_aborts_benchmark(retriever, settings, tmp_path):  # noqa
     retriever.graph = None
     with pytest.raises(RuntimeError, match="degraded"):
         run_eval([q(1)], settings, retriever, None, out_root=tmp_path / "runs")
+
+
+def test_ai_checked_questions_are_labelled(retriever, settings, tmp_path):  # noqa: F811
+    p = tmp_path / "q.jsonl"
+    save_questions(p, [q(1, reviewed=False, ai_checked=True), q(2, reviewed=False)])
+    assert load_questions(p) == []
+    qs = load_questions(p, allow_ai_checked=True)
+    assert [x.id for x in qs] == ["q001"]
+    run_eval(qs, settings, retriever, None, out_root=tmp_path / "runs")
+    s = list_runs(tmp_path / "runs")[0]
+    assert s["ai_checked_questions"] == 1 and s["unreviewed_questions"] == 0
+    readme = tmp_path / "README.md"
+    readme.write_text("<!-- results:start -->x<!-- results:end -->")
+    assert update_readme(readme, s)
+    text = readme.read_text()
+    assert "Not a human-reviewed benchmark" in text and "checked by an AI assistant" in text

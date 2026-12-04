@@ -29,10 +29,14 @@ class Question(BaseModel):
     gold_answer: str = ""
     answerable: bool = True
     reviewed: bool = False  # set by a human in `tendergraph review`
+    # Checked by an AI assistant instead of a person. Results that rely on it must say so.
+    ai_checked: bool = False
     note: str = ""  # reviewer notes, e.g. from an automated pre-check
 
 
-def load_questions(path: Path, reviewed_only: bool = True) -> list[Question]:
+def load_questions(
+    path: Path, reviewed_only: bool = True, allow_ai_checked: bool = False
+) -> list[Question]:
     if not path.exists():
         return []
     lines = path.read_text(encoding="utf-8").splitlines()
@@ -43,7 +47,9 @@ def load_questions(path: Path, reviewed_only: bool = True) -> list[Question]:
     for q in out:
         if q.answerable and not q.gold_evidence:
             raise ValueError(f"{q.id}: answerable question without gold_evidence")
-    return [q for q in out if q.reviewed or not reviewed_only]
+    return [
+        q for q in out if q.reviewed or not reviewed_only or (allow_ai_checked and q.ai_checked)
+    ]
 
 
 def save_questions(path: Path, questions: list[Question]) -> None:

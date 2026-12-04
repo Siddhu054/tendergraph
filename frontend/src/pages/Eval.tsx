@@ -50,6 +50,7 @@ export default function EvalPage() {
       {run && (
         <>
           {run.summary.unreviewed_questions > 0 && <p className="alert">⚠ {run.summary.unreviewed_questions} of {run.summary.questions} questions have not been reviewed by a person. Do not report these numbers.</p>}
+          {(run.summary.ai_checked_questions ?? 0) > 0 && <p className="alert">⚠ {run.summary.ai_checked_questions} of {run.summary.questions} questions were checked by an AI assistant, not by a person. Treat the numbers as indicative.</p>}
           {!run.summary.generation_evaluated && <p className="alert">Retrieval only: no language model was used in this run.</p>}
           <div className="scroll"><table>
             <thead><tr><th>Mode</th>{METRICS.map(([k, t]) => <th key={k}>{t}</th>)}</tr></thead>

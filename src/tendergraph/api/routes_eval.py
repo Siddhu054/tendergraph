@@ -28,7 +28,12 @@ def _run(st: ApiState, req: EvalRequest) -> None:
     try:
         s = st.settings
         llm = st.app.llm if st.app.has_answer_llm and not req.retrieval_only else None
-        out = run_eval(load_questions(s.eval_dir / "questions.jsonl"), s, st.app.retriever(), llm)
+        out = run_eval(
+            load_questions(s.eval_dir / "questions.jsonl", allow_ai_checked=True),
+            s,
+            st.app.retriever(),
+            llm,
+        )
         write_reports(s.eval_dir / "runs", s.eval_dir / "reports")
         st.eval_status = {"status": "done", "detail": out.name}
     except Exception as exc:  # noqa: BLE001
@@ -40,8 +45,8 @@ def _run(st: ApiState, req: EvalRequest) -> None:
 def start(st: State, req: EvalRequest | None = None) -> dict:
     if st.eval_status["status"] in ("queued", "running"):
         raise HTTPException(409, "An evaluation is already running.")
-    if not load_questions(st.settings.eval_dir / "questions.jsonl"):
-        raise HTTPException(409, "There are no reviewed benchmark questions yet.")
+    if not load_questions(st.settings.eval_dir / "questions.jsonl", allow_ai_checked=True):
+        raise HTTPException(409, "There are no checked benchmark questions yet.")
     if st.app.graph_or_none() is None:
         raise HTTPException(503, "The graph store is unavailable.")
     st.eval_status = {"status": "queued", "detail": ""}
@@ -63,9 +68,10 @@ def runs(st: State) -> list[dict]:
         "created",
         "questions",
         "unreviewed_questions",
+        "ai_checked_questions",
         "generation_evaluated",
     )
-    return [{k: s[k] for k in keys} for s in list_runs(st.settings.eval_dir / "runs")]
+    return [{k: s.get(k, 0) for k in keys} for s in list_runs(st.settings.eval_dir / "runs")]
 
 
 @router.get("/runs/{run_id}")

@@ -38,7 +38,7 @@ export interface GLink { source: string | GNode; target: string | GNode; type: s
 export interface SubGraph { nodes: GNode[]; links: GLink[]; truncated: boolean }
 export interface RunInfo {
   run_id: string; label: string; note: string; created: string; questions: number;
-  unreviewed_questions: number; generation_evaluated: boolean;
+  unreviewed_questions: number; ai_checked_questions?: number; generation_evaluated: boolean;
 }
 export type Agg = Record<string, number | null>;
 export interface Row {
