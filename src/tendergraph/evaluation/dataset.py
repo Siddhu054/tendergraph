@@ -178,6 +178,8 @@ def review_questions(
             kept.append(q)
             continue
         say(f"\n=== {q.id} [{q.type}] {', '.join(q.doc_ids)}\nQ: {q.question}\nA: {q.gold_answer}")
+        if q.note:
+            say(f"NOTE: {q.note}")
         for cid in q.gold_evidence:
             say(f"--- {cid}\n{show_evidence(cid)}")
         choice = ask("[a]ccept / [e]dit / [r]eject / [s]kip / [q]uit: ").strip().lower()[:1]
