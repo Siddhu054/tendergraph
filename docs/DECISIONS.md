@@ -5,7 +5,7 @@ The technology choices in section 3 of the spec are unchanged. This file records
 | Topic | Decision | Why |
 |---|---|---|
 | Default models | `bge-small-en-v1.5` and `bge-reranker-base` | The spec's CPU-only default. Set `EMBEDDING_MODEL` / `RERANKER_MODEL` for bge-m3 / v2-m3. |
-| Graph store | ArcadeDB is the default; Neo4j shares the same openCypher code; `memory` is NetworkX persisted to JSON | `memory` needs no server. **The ArcadeDB and Neo4j stores have not been run against a live server yet** (see "Not verified"). |
+| Graph store | ArcadeDB is the default; Neo4j shares the same openCypher code; `memory` is NetworkX persisted to JSON | `memory` needs no server. ArcadeDB passes the live parity test against the in-memory store; **Neo4j has not been run against a live server** (see "Not verified"). |
 | Qdrant | `QDRANT_URL=local` runs Qdrant embedded, without a server | Same client and hybrid search. Not for production sizes. |
 | Properties in Cypher stores | Full properties are kept as `props_json`; lookup fields are separate | Identical behaviour on both databases. A text-to-Cypher stretch goal would need them unpacked. |
 | `expand` pipeline node | Expansion happens inside the retriever, not as a separate LangGraph node | The benchmark and the pipeline then use exactly the same retrieval code. |
@@ -25,6 +25,7 @@ The technology choices in section 3 of the spec are unchanged. This file records
 
 ## Not verified
 
-- `docker compose up`, the ArcadeDB store and the Neo4j store: no Docker on the build machine. Run `TG_TEST_ARCADE_URL=... TG_TEST_ARCADE_PASSWORD=... pytest -m services` to check ArcadeDB against the in-memory store.
-- Anything that needs a live LLM (extraction, answers, judging): no API key was available, so these paths are covered by tests with a fake LLM only.
+- The Neo4j store: never run against a live server.
+- Docker: images build, and with Qdrant and ArcadeDB as servers a 212-page tender was uploaded, parsed, indexed and graphed, and retrieval returned the right clause. The full 34-document corpus was not ingested into Docker. ArcadeDB passed `TG_TEST_ARCADE_URL=... TG_TEST_ARCADE_PASSWORD=... pytest -m services`.
+- Live LLM: answers and judging have run with Gemini (`gemini-3.5-flash-lite`). LLM entity extraction and table summaries have not run on the corpus; the free-tier daily quota ran out first.
 - ClamAV scanning and RAGAS / Langfuse (optional in the spec): ClamAV is implemented but untested; the other two are not integrated.

@@ -46,7 +46,7 @@ Where graph helps and where it does not, and the failure analysis, will be writt
 ## Setup
 
 ```
-cp .env.example .env        # set the LLM models, key and GRAPH_PASSWORD
+cp .env.example .env        # set the LLM models, key and GRAPH_PASSWORD; keep comments on their own lines
 make up                     # UI on http://localhost:5173
 ```
 
@@ -73,7 +73,8 @@ The question set must be drafted and reviewed first: [docs/EVALUATION.md](docs/E
 
 ## Limitations
 
-- The ArcadeDB and Neo4j stores, Docker Compose and the live LLM paths have not been run yet. See [docs/DECISIONS.md](docs/DECISIONS.md).
+- The Neo4j store and LLM entity extraction have not been run live. Docker Compose and ArcadeDB were tested on one document, not the full corpus. See [docs/DECISIONS.md](docs/DECISIONS.md).
+- Docker needs about 3 GB of memory for the API (PyTorch and two models) plus ArcadeDB; with Docker Desktop's 2 GB default, a second model load gets the API killed. On CPU a cold graph query takes tens of seconds.
 - Cross-reference resolution depends on clause numbering. Documents that restart numbering in every section resolve some references to the wrong clause.
 - The embedded stores allow one process at a time, so stop the API before using the CLI.
 - DOCX files have no real page numbers; provenance uses explicit page breaks.
