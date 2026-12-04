@@ -29,6 +29,7 @@ class Question(BaseModel):
     gold_answer: str = ""
     answerable: bool = True
     reviewed: bool = False  # set by a human in `tendergraph review`
+    note: str = ""  # reviewer notes, e.g. from an automated pre-check
 
 
 def load_questions(path: Path, reviewed_only: bool = True) -> list[Question]:
