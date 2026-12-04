@@ -279,7 +279,11 @@ def cmd_report(app: App, a: argparse.Namespace) -> int:
     runs = [s for s in list_runs(app.settings.eval_dir / "runs") if s["label"] == "main"]
     if runs:
         ok = update_readme(Path("README.md"), runs[0])
-        print("README updated" if ok else "README not updated (unchecked questions in run)")
+        print(
+            "README updated"
+            if ok
+            else "README not updated (not a main run, unchecked questions, or failed answers)"
+        )
     return 0
 
 

@@ -193,6 +193,11 @@ def run_eval(
             row = retrieval_row(q, m, retriever)
             if pipeline and llm:
                 add_generation(row, q, pipeline, llm, settings.judge_model)
+                if "RateLimitError" in row.error:
+                    # Finished LLM calls are cached, so a rerun later resumes cheaply.
+                    raise RuntimeError(
+                        f"LLM quota exhausted at {q.id} ({m}); rerun when the quota resets."
+                    )
             rows.append(row)
         log.info("evaluated %s", q.id)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")[:18]
@@ -213,6 +218,7 @@ def run_eval(
         "unreviewed_questions": sum(not q.reviewed and not q.ai_checked for q in questions),
         "ai_checked_questions": sum(q.ai_checked and not q.reviewed for q in questions),
         "generation_evaluated": llm is not None,
+        "generation_errors": sum(bool(r.error) for r in rows),
         "config": settings.model_dump(include=keep),
         **summarize(rows, settings.seed),
     }

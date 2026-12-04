@@ -90,6 +90,11 @@ def render(summary: dict[str, Any], rows: list[dict[str, Any]]) -> str:
         parts.append(f"> {summary['note']}")
     if not summary["generation_evaluated"]:
         parts.append("> Retrieval only: no LLM was configured, so generation columns are n/a.")
+    if summary.get("generation_errors"):
+        parts.append(
+            f"> {summary['generation_errors']} answer rows failed (see failures below); "
+            "answer columns cover only the rows that succeeded."
+        )
     parts += ["## Main comparison", results_table(summary)]
     parts += ["## Evidence completeness@8 by question type", type_table(summary)]
     parts += ["## Recall@5 by question type", type_table(summary, "recall_5")]
@@ -129,8 +134,14 @@ def write_reports(runs_dir: Path, reports_dir: Path) -> list[Path]:
 
 
 def update_readme(readme: Path, summary: dict[str, Any]) -> bool:
-    """Replace the README results block. Smoke runs and runs with unchecked questions are refused."""
-    if summary["label"] != "main" or summary["unreviewed_questions"]:
+    """Replace the README results block.
+
+    Refused for smoke runs, runs with unchecked questions and runs where answers failed."""
+    if (
+        summary["label"] != "main"
+        or summary["unreviewed_questions"]
+        or summary.get("generation_errors")
+    ):
         return False
     text = readme.read_text(encoding="utf-8")
     if START not in text or END not in text:

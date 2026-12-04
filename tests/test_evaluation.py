@@ -186,3 +186,26 @@ def test_ai_checked_questions_are_labelled(retriever, settings, tmp_path):  # no
     assert update_readme(readme, s)
     text = readme.read_text()
     assert "Not a human-reviewed benchmark" in text and "checked by an AI assistant" in text
+
+
+def test_runs_with_failed_answers_stay_out_of_readme(retriever, settings, tmp_path):  # noqa: F811
+    p = tmp_path / "q.jsonl"
+    save_questions(p, [q(1)])
+    run_eval(load_questions(p), settings, retriever, None, out_root=tmp_path / "runs")
+    s = list_runs(tmp_path / "runs")[0]
+    readme = tmp_path / "README.md"
+    readme.write_text("<!-- results:start -->x<!-- results:end -->")
+    assert not update_readme(readme, {**s, "generation_errors": 3})
+    assert update_readme(readme, s)
+
+
+def test_quota_errors_stop_the_run(retriever, settings, tmp_path, monkeypatch):  # noqa: F811
+    from tendergraph.evaluation import runner
+
+    def fail(row, *a, **k):
+        row.error = "LLMError: LLM request failed: RateLimitError"
+
+    monkeypatch.setattr(runner, "add_generation", fail)
+    monkeypatch.setattr(runner, "QueryPipeline", lambda *a, **k: object())
+    with pytest.raises(RuntimeError, match="quota"):
+        run_eval([q(1)], settings, retriever, object(), out_root=tmp_path / "runs")
